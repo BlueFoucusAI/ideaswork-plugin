@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ideaswork",
-  "version": "2026.1201.134252-preprod",
+  "version": "2026.1201.151139-preprod",
   "description": "Use platform capabilities, run published Skills, and build reusable IdeasWork Skills locally in Codex.",
   "author": {
     "name": "BlueAI",
