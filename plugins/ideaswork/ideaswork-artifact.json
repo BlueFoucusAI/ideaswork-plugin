@@ -1,32 +1,16 @@
 {
   "contract_version": 1,
   "name": "ideaswork",
-  "version": "2026.1125.151229",
+  "version": "2026.1201.111148",
   "target": "plugin",
   "artifact_kind": "codex_plugin",
   "runtime": {
-    "distribution": "ideaswork-cli",
-    "version": "2026.1125.151229",
-    "implementation": "native-go",
-    "platforms": [
-      "darwin-arm64",
-      "darwin-amd64",
-      "linux-arm64",
-      "linux-amd64",
-      "windows-arm64",
-      "windows-amd64"
-    ],
+    "distribution": "none",
+    "implementation": "remote-mcp-curl-bridge",
     "python_required_for": [
       "python_skill_execution"
     ],
-    "delivery": "npm",
-    "npm": {
-      "package": "@ideaswork/cli",
-      "version": "2026.1125.151229",
-      "channel": "release",
-      "tag": "latest",
-      "spec": "@ideaswork/cli@2026.1125.151229"
-    }
+    "bridge": "skills/ideaswork-runner/scripts/bridge.py"
   },
   "components": {
     "business_skill": null,
@@ -34,7 +18,7 @@
     "capability_skill": "ideaswork-capability",
     "builder_skill": "ideaswork-builder",
     "adapter_skill": null,
-    "cli": "ideaswork-cli"
+    "cli": null
   },
   "mode": "runner",
   "entrypoint": "remote_mcp",
