@@ -1,7 +1,7 @@
 {
   "contract_version": 1,
   "name": "ideaswork",
-  "version": "2026.1201.103739-preprod",
+  "version": "2026.1201.134252-preprod",
   "target": "plugin",
   "artifact_kind": "codex_plugin",
   "runtime": {
