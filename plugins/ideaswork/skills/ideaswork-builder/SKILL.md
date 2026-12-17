@@ -8,7 +8,9 @@ description: 用户明确要求把已完成的 IdeasWork 能力组合或运行�
 ## 执行入口（Plugin：只有 Remote MCP）
 
 本制品没有 `ideaswork` 命令、npm 或独立 CLI，不要寻找或安装它们。平台能力、Catalog、Context、表单、图谱预览都走 Remote MCP；
-本地只有三样东西：Host Bash、`scripts/pack_skill.py`（打包草稿）和 `curl`（上传，lease 走 stdin）。Python 平台调用验证用
+本地只有三样东西：宿主 shell（Unix Bash / Windows PowerShell）、`scripts/pack_skill.py`（打包草稿）和 `curl`
+（上传，lease 走 stdin；Windows 用 PowerShell 的 `curl.exe`，写法见 Runner 的
+`references/WINDOWS_NATIVE.md`）。Python 平台调用验证用
 Runner 的 `scripts/bridge.py`。连接缺失时按插件连接指引恢复，不因工具暂未注入而换身份，不用裸 HTTP 冒充 MCP。
 
 只在用户明确要求构建、转化、沉淀或上传已有 Skill 草稿时进入；本地创作不要求 Builder 角色或 `skill.write`。
@@ -80,8 +82,8 @@ Builder 本地验证平台原生 Skill 时使用固定映射：
 | 平台原语 | Builder 执行入口 |
 |---|---|
 | `blue_list_apis` / `blue_query_api_docs` / `blue_exec_api` | Remote MCP，受当前 Context grant 限制 |
-| `run_python_script` | `python3 <runner_skill_dir>/scripts/bridge.py`（见 Runner「运行 Python 脚本」；lease 走 stdin） |
-| `sandbox_bash` | Host Bash |
+| `run_python_script` | `python3 <runner_skill_dir>/scripts/bridge.py`（见 Runner「运行 Python 脚本」；lease 走 stdin；Windows 用 PowerShell 的 `$python`） |
+| `sandbox_bash` | Host shell（Unix Bash / Windows PowerShell） |
 | `register_async_poll` | Remote MCP `blue_exec_api` 反复查状态 API（见 sub_skill_04） |
 | `ask_user_interact`（含素材字段） | Remote MCP App；需要审批的 API 在 Remote MCP 侧拒绝执行 |
 | 心影图谱展示（`skill_sop.json`） | Remote MCP App `show_skill_sop`（默认/高级两种视图，可对节点留意见） |

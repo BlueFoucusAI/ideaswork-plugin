@@ -20,10 +20,20 @@ description: IdeasWork（心影）线上已发布 Skill 的**首要发现与运�
 
 ## 运行环境要求
 
-本制品的本地步骤只依赖 `curl`、`python3`（3.10+，`bridge.py` 的子进程需要；解压和校验用标准库即可）和一个 POSIX shell
-（macOS / Linux / WSL）。**原生 Windows 不在本制品的本地步骤支持范围内**：需要下载 checkout、跑 Python 或上传文件时，
-如实告诉用户该环境暂不支持，请其在 macOS / Linux / WSL 下继续；不要改写成 PowerShell 变通写法。纯 MCP 能力
+本制品的本地步骤只需要 `curl`、Python 3.10+（`bridge.py` 的子进程需要；解压和校验用标准库即可）和宿主的命令执行器：
+macOS / Linux 用 POSIX shell，Windows 原生用 PowerShell（不需要 WSL、Git Bash 或 POSIX shell）。纯 MCP 能力
 （Catalog、Context、`blue_*` API、表单）不受影响。
+
+## Windows 原生环境（PowerShell）
+
+宿主报 win32（原生 Windows）时，用 PowerShell 执行本地步骤，命令见 [references/WINDOWS_NATIVE.md](references/WINDOWS_NATIVE.md)：
+
+- Windows PowerShell 5.1 的 `curl` 是 `Invoke-WebRequest` 的别名；必须调用 `curl.exe`。
+- `python3` 换成能运行 3.10+ 的本机 `python`（或 `py -3` 启动的 `python.exe`）。
+- lease 只经 stdin（`"Authorization: Bearer $lease" | curl.exe ... -H '@-'` / `$lease | & $python ... --runtime-lease-stdin`）；
+  每次 `curl.exe` / Python 调用后检查 `$LASTEXITCODE`。
+- JSON 参数写 UTF-8 无 BOM 文件，用 `@文件` 传给 `bridge.py`；不要用 `python3 - <<'PY'` 这类 heredoc。
+- 不要用 PowerShell 的 `curl` 别名、WSL、`sh` 或 Git Bash；下文 `sh` 代码块在 Windows 用参考文件中的等价 PowerShell 写法。
 
 ## API 范围：默认聚焦与远端准入分开
 
@@ -237,6 +247,9 @@ browse_skills()  # 每次发现请求只调用一次；App 在本地搜索/分�
 
 #### 物化 checkout（逐项执行，主 Skill 与 `linked[]` 每项相同）
 
+> 下面的 `sh` 示例是 macOS / Linux 写法；Windows 原生用 PowerShell 的完整等价命令见
+> [references/WINDOWS_NATIVE.md](references/WINDOWS_NATIVE.md)（`curl.exe`、`$python`、`@文件`），校验、限额和失败规则相同。
+
 `pull_skill` 的每个 checkout 对象含 `checkout_id`、`skill_name`、`sha256`、`size_bytes`。
 `<endpoint>` 是 `runtime_endpoint` 把末尾的 `/call` 换成 `/checkouts/<checkout_id>`。
 工作区目录固定为 `<cwd>/.avp_run/<主Skill名>/workspace/`（后文记作 `<workspace>`），脚本 cwd 与产物都在这里。
@@ -302,8 +315,8 @@ Remote / Local tool source 之间猜测。执行前仍要**先发现 MCP 工具*
 | `blue_query_api_docs` | Remote MCP `blue_query_api_docs` |
 | `blue_exec_api` | Remote MCP `blue_exec_api` |
 | 批量执行 | Remote MCP `blue_exec_api`，传 `calls` 而不是 `api_code` / `body` |
-| `run_python_script` | `python3 <runner_skill_dir>/scripts/bridge.py ...`（见下「运行 Python 脚本」） |
-| `sandbox_bash` | Host Bash，在当前 Skill workspace 执行 |
+| `run_python_script` | `python3 <runner_skill_dir>/scripts/bridge.py ...`（见下「运行 Python 脚本」；Windows 用 PowerShell 的 `$python`，见 Windows 参考） |
+| `sandbox_bash` | Host shell，在当前 Skill workspace 执行（Unix Bash / Windows PowerShell） |
 | 平台 Skill 的异步等待 | Remote MCP `blue_exec_api` 反复调用状态查询 API（见下「3. 处理异步结果」） |
 | 本地文件进素材库 | `curl` 上传到 `material_upload_endpoint`（见文末「本地素材上传」） |
 | `ask_user_interact`（含素材字段） | Remote MCP App；需要审批的 API 在 Remote MCP 侧拒绝执行 |
@@ -337,7 +350,7 @@ EOF
 规则：
 
 1. 不改写平台原生 Skill，不把 Python/Bash 源码转换为其它平台原语。
-2. `sandbox_bash` 直接使用 Host Bash；它不是平台 sandbox，必须明确本地文件系统风险。
+2. `sandbox_bash` 直接使用宿主的 shell（Unix Bash / Windows PowerShell）；它不是平台 sandbox，必须明确本地文件系统风险。
 3. `ask_user_interact` 返回 MCP App 后结束本轮；用户确认/取消以普通用户消息中的 `interaction_response` 回传，核对 `interaction_id`、`action` 和 `data` 后直接继续。表单不持久化服务端状态，无提交/状态工具往返；不能预设用户选择。
 4. Remote MCP 没有审批 App 或提交工具。`blue_exec_api` 拒绝 `need_user_approval` API 时停止并说明限制；不能把聊天确认当作审批，也不能通过其它通道绕过。
 5. Remote MCP 不可用时停止并说明远端能力不可用；不能静默绕过 Remote MCP 直连 Engine 或回退旧 `avp_local` / `local_rpc`。
@@ -378,7 +391,8 @@ MCP 工具不可用时停止并说明远端能力不可用，不改用其他入�
    `fail_if` 命中即判**失败**（优先于成功判定）。字段不存在时不是失败，视为"还没完成"，除非规则用了 `exists`。
    不能拿传输层的 `code` / `status` / `message` 当完成字段。
 5. **轮询方式**：同一批互相独立的任务，在**一次** `blue_exec_api(calls=[…])` 里合并查询，已到终态的任务不再查。
-   两次查询之间用 Host Bash `sleep <秒>` 间隔（首次可先 `sleep 30`，之后约 15 秒），这里没有 lease，不存在并发占用问题。
+   两次查询之间用宿主的等待命令间隔 `<秒>`（Unix `sleep <秒>`；Windows PowerShell `Start-Sleep -Seconds <秒>`；
+   首次可先 30 秒，之后约 15 秒），这里没有 lease，不存在并发占用问题。
    一段等待窗口的总次数要有上限（例如 20 次），到上限仍未终态就**如实汇报"仍在生成"和任务 ID**，由用户决定是否继续；
    **不要重新提交创建请求**，创建过的任务只查询、不重建。
 6. 多任务汇总策略自己按需求判定：全部成功才算成功（默认）、任一成功即可、或达到 N 个成功；有 `fail_if` 命中的任务单独报告。
@@ -456,5 +470,7 @@ MCP 工具不可用时停止并说明远端能力不可用，不改用其他入�
 
   `body` 是不含 `file` 的 JSON 对象（至多 64 KiB），`file` 恰好一个、非空、至多 500 MiB。两个字段都必须有，且不要再加别的字段。
   上传前先确认路径在当前 workspace 内、是普通文件（不是软链）。
+  Windows 原生用 PowerShell 的 `curl.exe`：`body` JSON 写 UTF-8 无 BOM 文件后以 `-F "body=<$bodyFile"` 传，
+  `file` 用 `-F "file=@$filePath"`；完整命令见 [references/WINDOWS_NATIVE.md](references/WINDOWS_NATIVE.md)。
 - lease 缺失/过期：通过当前 MCP 获取新的 lease；Context 改变先确认 Context。
 - **超时或结果未知不自动重传**：Engine 的 MD5 复用不保证素材创建幂等，重传可能重复创建素材。先检查素材库再决定。

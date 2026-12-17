@@ -36,7 +36,7 @@ Agent Service 未配套前仍遵守实际拒绝，不能用脚本、换 mode 或
 | Agent 读 SKILL.md / sub_skill 渐进加载 | **你自己**读运行目录下的文件 | 形式一致，**模型不同**（见 F1） |
 | `blue_query_api_docs(api_code)` | Remote MCP `blue_query_api_docs` | ✅ 同一注册表、同一返回 |
 | `blue_exec_api(api_code, body)` | Remote MCP `blue_exec_api` | ✅ 打真实平台，门禁由服务端执行 |
-| `run_python_script(...)` | `python3 scripts/bridge.py`（lease 走 stdin） | ⚠️ 注入语义一致，但**跑在你本机**（ffmpeg / 包 / CPU 都是本机的，F13）；超时不同（F6） |
+| `run_python_script(...)` | `python3 scripts/bridge.py`（Windows PowerShell 用 `$python`；lease 走 stdin） | ⚠️ 注入语义一致，但**跑在你本机**（ffmpeg / 包 / CPU 都是本机的，F13）；超时不同（F6） |
 | 脚本内 `call_platform_api(api_code, body)` | `bridge.py` 注入，父进程经 lease 调 Remote MCP | ✅ **写法、返回结构、失败语义一致，脚本一行不改** |
 | 文件上传哨兵 `__call_platform_api_file:` | `bridge.py` 父进程读 workspace 内文件，经 `material_upload_endpoint` 上传 | ✅ 仅支持 `material_upload_proxy.file`，其余 API 的文件字段不支持（F11） |
 | `register_async_poll(...)` | `blue_exec_api` 反复调用状态查询 API（见 Runner「3. 处理异步结果」） | ⚠️ 判据一致，**等待方式不同**（F3） |
