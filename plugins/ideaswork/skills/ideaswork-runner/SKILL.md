@@ -1,11 +1,13 @@
 ---
 name: ideaswork-runner
-description: IdeasWork（心影）线上已发布 Skill 的**首要发现与运行入口**。用户通过 IdeasWork 询问「有什么/有哪些/可用哪些/找一下/搜索/推荐 skill」「心影有哪些 skill」「帮我找个 skill」时，默认指**远端已发布 Skill Catalog**，必须先查询远端 Catalog：走 `browse_skills`，不能把当前工作区、Codex 已安装 Skill、插件 Runner/Builder 说明或本地文件误当答案。仅当用户明确说「本地/已安装/Codex/工作区 skill」时才讨论本地 Skill。也用于拉取、运行或验证已发布心影 Skill；设计、转化、打样、发布 Skill 属于 ideaswork-builder。
+description: IdeasWork（心影）线上已发布 Skill 的**首要发现与运行入口**。用户通过 IdeasWork 询问「有什么/有哪些/可用哪些/找一下/搜索/推荐 skill」「心影有哪些 skill」「帮我找个 skill」时，默认指**远端已发布 Skill Catalog**，必须先查询远端 Catalog：走 `browse_skills`，不能把当前工作区、宿主已安装 Skill、插件 Runner/Builder 说明或本地文件误当答案。仅当用户明确说「本地/已安装/宿主/工作区 skill」时才讨论本地 Skill。也用于拉取、运行或验证已发布心影 Skill；设计、转化、打样、发布 Skill 属于 ideaswork-builder。
 ---
 
 # IdeasWork Runner
 
 ## 执行入口（Plugin：只有 Remote MCP）
+
+宿主若为 MCP 工具加命名空间前缀（如 DeepSeek Harness 的 `mcp__ideaswork__browse_skills`），正文中省略前缀的 MCP 工具名按宿主实际工具清单对应。
 
 本制品只有一条执行链路：宿主已连接的 IdeasWork Remote MCP。平台能力、Catalog、Context、表单都走 MCP 工具；
 本地只做三件事——**用 curl 下载并解压 checkout、用随包 `scripts/bridge.py` 跑 Python 脚本、用 curl 上传文件**。
@@ -55,7 +57,7 @@ macOS / Linux 用 POSIX shell，Windows 原生用 PowerShell（不需要 WSL、G
 
 ## Skill 语义优先级（先按这里消歧）
 
-当用户是通过 IdeasWork 插件发问，且没有明确加“本地 / 已安装 / Codex / 工作区”限定时，
+当用户是通过 IdeasWork 插件发问，且没有明确加“本地 / 已安装 / 宿主 / 工作区”限定时，
 下面这些说法一律指 **IdeasWork 远端已发布 Skill Catalog**：
 
 ```text
@@ -69,11 +71,11 @@ macOS / Linux 用 POSIX shell，Windows 原生用 PowerShell（不需要 WSL、G
    不传 `page`、`page_size`、`include_details` 或搜索参数；不要为了“全量”“下一页”“更详细”再次调用。
    Catalog 自己在 App 内完成搜索和分页。调用后立刻结束本轮，等待用户在 App 中选择；不直接在聊天中
    根据模型记忆、Runner/Builder 名称或本地目录手工罗列。
-2. `ideaswork-runner`、`ideaswork-builder`、当前 workspace 的 `.claude/skills/`、Codex 已安装 Skill 和
+2. `ideaswork-runner`、`ideaswork-builder`、当前 workspace 的 `.claude/skills/`、宿主已安装 Skill 和
    Plugin 内文件只是**本地指引或宿主能力**，不是“心影有什么 Skill”的默认答案来源。
-3. 只有用户明确说“本地 skill”“当前工作区 skill”“Codex 已安装 skill”或给出本地路径时，才切换到本地
+3. 只有用户明确说“本地 skill”“当前工作区 skill”“宿主已安装 skill”或给出本地路径时，才切换到本地
    Skill 语义；否则不要把远端 Catalog 问题降级成查本地文件。
-4. 若 Remote MCP tools 尚未注入，先按下一节的 OAuth 登录门建立 Codex MCP connection；完成前不要用
+4. 若 Remote MCP tools 尚未注入，先按下一节的 OAuth 登录门建立宿主的 MCP 连接；完成前不要用
    `List MCP resources` 代替 Catalog 查询。
 
 ## 工作区边界（默认不切换）
@@ -98,16 +100,16 @@ macOS / Linux 用 POSIX shell，Windows 原生用 PowerShell（不需要 WSL、G
 `get_current_context` 或 `browse_contexts`）。
 
 - **已经注入**：直接继续下一步。
-- **一个都没有**：这是 Codex Plugin 的连接/授权状态，不是让 Agent 在终端代替用户登录的信号。提示用户在
-  插件页完成或重新触发 **Connect IdeasWork**；安装策略为 `authentication: "ON_INSTALL"`，Codex 应在安装时
-  通过该插件声明的 OAuth-protected Remote MCP 请求用户授权。用户完成浏览器中的登录和授权后，新建或重连
-  IdeasWork task，使 Remote MCP tools 与 MCP Apps 注入。
+- **一个都没有**：这是宿主插件制品的连接/授权状态，不是让 Agent 在终端代替用户登录的信号。提示用户到宿主
+  插件页的本插件账户区完成或重新触发 **Connect IdeasWork**：Codex 会在安装时通过声明的 OAuth-protected
+  Remote MCP 请求授权；DeepSeek Harness 在 Plugins 页该插件的账户区点击 Connect IdeasWork 后在浏览器完成授权。
+  用户完成浏览器中的登录和授权后，新建或重连 IdeasWork task，使 Remote MCP tools 与 MCP Apps 注入。
 
-  已安装但仍无工具时，先让用户检查插件连接状态或重新连接；不要执行 `codex mcp login`，
-  也不要用裸 HTTP `/mcp`、本地 token 或 `List MCP resources` 冒充 Codex MCP connection。
+  已安装但仍无工具时，先让用户检查插件连接状态或重新连接；不要执行终端登录命令（如 Codex 的
+  `codex mcp login`），也不要用裸 HTTP `/mcp`、本地 token 或 `List MCP resources` 冒充宿主的 MCP 连接。
 
-> Plugin manifest 只关联 `.mcp.json` 的 Remote MCP；OAuth UI 和 token 由 Codex host 与 MCP 的 protected-resource
-> discovery 负责。本地的 curl 与 `bridge.py` 不能、也不应读取该 token，它们只使用 runtime lease。
+> 宿主插件 manifest 只声明 Remote MCP；OAuth UI 和 token 由宿主与 MCP 的 protected-resource discovery 负责。
+> 本地的 curl 与 `bridge.py` 不能、也不应读取该 token，它们只使用 runtime lease。
 
 1. **先发现 Remote MCP 工具，再浏览 Catalog**。`browse_skills` 是只读查询：有 active context 时
    使用该团队；没有时使用 OAuth 登录携带的默认团队。它**不创建 AVP session**，列出/搜索 Skill
@@ -233,7 +235,7 @@ ask_user_interact(mode="preview", title="成片预览", tabs=[
 
 ## 运行流程
 
-完整的 Codex Plugin 主链路见 [references/RUNNER_FLOW.md](references/RUNNER_FLOW.md)。
+完整的 Plugin 主链路见 [references/RUNNER_FLOW.md](references/RUNNER_FLOW.md)。
 
 ### 1. 拉取 Skill
 

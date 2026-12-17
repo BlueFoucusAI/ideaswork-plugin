@@ -1,6 +1,6 @@
-# Codex Plugin Runner 主链路
+# Plugin Runner 主链路
 
-本图描述已发布 Skill 在 **Codex Plugin + Remote MCP + curl + `scripts/bridge.py`** 中的运行流程。
+本图描述已发布 Skill 在 **Plugin（Codex / DeepSeek Harness）+ Remote MCP + curl + `scripts/bridge.py`** 中的运行流程。
 图中的 `checkout` 指用 `checkout_id` 下载、**校验 sha256 与大小**、再解压 ZIP，不是 Git checkout。
 
 ```mermaid

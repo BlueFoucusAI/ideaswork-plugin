@@ -7,6 +7,8 @@ description: 通过 IdeasWork Remote MCP 查询、调用和组合平台业务能
 
 ## 执行入口（Plugin：只有 Remote MCP）
 
+宿主若为 MCP 工具加命名空间前缀（如 DeepSeek Harness 的 `mcp__ideaswork__browse_skills`），正文中省略前缀的 MCP 工具名按宿主实际工具清单对应。
+
 本制品的平台能力、Catalog、Context、表单、异步查询都走 Remote MCP 工具。没有 `ideaswork` 命令、npm 或独立 CLI，
 不要寻找或安装它们。连接缺失时按下文恢复，不因工具暂未注入而换身份，不用裸 HTTP 冒充 MCP。
 
@@ -67,8 +69,8 @@ description: 通过 IdeasWork Remote MCP 查询、调用和组合平台业务能
 ## 连接与上下文
 
 1. 先检查本 task 是否已有 IdeasWork Remote MCP 工具（例如 `get_current_context`、`blue_query_api_docs`）。
-   - 若没有：请用户在插件中完成/重新触发 **Connect IdeasWork** 的 OAuth 授权，然后重连或新建 task。
-   - 不执行 `codex mcp login`，不以 `List MCP resources` 是否为空判断登录或工具可用性。
+   - 若没有：请用户在宿主插件页的本插件账户区完成/重新触发 **Connect IdeasWork** 的 OAuth 授权，然后重连或新建 task。
+   - 不要执行终端登录命令（如 Codex 的 `codex mcp login`），不以 `List MCP resources` 是否为空判断登录或工具可用性。
 2. **上下文只确认一次**：本会话内任一 `get_current_context` / `switch_context` 的返回已显示 capability 模式的
    active context，且用户没有要求换工作区，就直接进入「调用能力」，不重复检查。否则调用 `get_current_context`；
    没有 active context 或当前 mode 不是 `capability` 时调用：

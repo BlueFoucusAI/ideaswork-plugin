@@ -7,6 +7,8 @@ description: 用户明确要求把已完成的 IdeasWork 能力组合或运行�
 
 ## 执行入口（Plugin：只有 Remote MCP）
 
+宿主若为 MCP 工具加命名空间前缀（如 DeepSeek Harness 的 `mcp__ideaswork__browse_skills`），正文中省略前缀的 MCP 工具名按宿主实际工具清单对应。
+
 本制品没有 `ideaswork` 命令、npm 或独立 CLI，不要寻找或安装它们。平台能力、Catalog、Context、表单、图谱预览都走 Remote MCP；
 本地只有三样东西：宿主 shell（Unix Bash / Windows PowerShell）、`scripts/pack_skill.py`（打包草稿）和 `curl`
 （上传，lease 走 stdin；Windows 用 PowerShell 的 `curl.exe`，写法见 Runner 的

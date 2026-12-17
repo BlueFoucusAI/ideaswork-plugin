@@ -1,8 +1,8 @@
 {
   "contract_version": 1,
   "name": "ideaswork",
-  "version": "2026.1217.102841-dev",
-  "target": "plugin",
+  "version": "2026.1217.161002-dev",
+  "target": "codex-plugin",
   "artifact_kind": "codex_plugin",
   "runtime": {
     "distribution": "none",
