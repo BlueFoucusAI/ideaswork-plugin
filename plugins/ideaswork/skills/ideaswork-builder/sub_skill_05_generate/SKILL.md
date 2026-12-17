@@ -83,6 +83,7 @@ Skill 推送是用 Runtime lease 鉴权的 HTTP 上传（`skill_push_endpoint`�
    python3 <builder_skill_dir>/scripts/pack_skill.py "<草稿目录>" "<草稿目录外的路径>/skill.zip"
    ```
 
+   Windows 原生用 PowerShell：`& $python "<builder_skill_dir>\scripts\pack_skill.py" "<草稿目录>" "<路径>\skill.zip"`。
    `<builder_skill_dir>` 是本 Builder `SKILL.md` 所在目录。输出 JSON 的 `success=false` 时按 `error` 修草稿再打包：它拒绝符号链接、
    旧桥接块、非 UTF-8 的 `.py`、超过 2000 个文件 / 100 MiB / 压缩后 20 MiB；并自动排除 `.avp_gaps.json`、`SKILL_BUILD_FINDINGS.md`、
    `__skill_meta.json`、缓存和 `.git`。**Agent 不手工构造 archive。** zip 不要放进草稿目录。
@@ -101,6 +102,20 @@ Skill 推送是用 Runtime lease 鉴权的 HTTP 上传（`skill_push_endpoint`�
    `body` 是 JSON 对象，只允许这些键：`name`、`skill_id`（正整数）、`category`、`description`、`version`、`changelog`、`visibility`
    （均为字符串，`skill_id` 除外）、`set_current`（布尔）；**不能有团队字段，也不能有 `file`**，其他键会被拒绝。至多 64 KiB。
    `-F` 里的 `@`、`<` 出现在 JSON 值中是安全的（已验证），但整个 `body=` 值必须是单引号包住的一个 JSON 对象。
+   Windows 原生用 PowerShell 的 `curl.exe`（不是 `curl` 别名）。PowerShell 对内嵌引号的处理与 Bash 不同：把 `body` JSON
+   写 UTF-8 无 BOM 文件并用 curl 的 `body=<文件` 从文件读字段值，`$zipPath` 为上面的 zip 路径：
+
+   ```powershell
+   $bodyFile = Join-Path (Get-Location) "push-body.json"
+   [IO.File]::WriteAllText($bodyFile, '{"name":"<skill-name>"}', [System.Text.UTF8Encoding]::new($false))
+   "Authorization: Bearer $lease" | curl.exe -sS -X POST -H '@-' --max-time 600 `
+     -w '\nHTTP_STATUS:%{http_code}\n' `
+     -F "body=<$bodyFile" -F "file=@$zipPath;type=application/zip" `
+     "<skill_push_endpoint>"
+   if ($LASTEXITCODE -ne 0) { throw "push curl failed (exit $LASTEXITCODE)" }
+   ```
+
+   不要加 `-f`；退出码与上表相同。完整 Windows 流程见 Runner 的 `references/WINDOWS_NATIVE.md`「Skill push（Builder）」。
 4. **判读结果——先看 curl 退出码，再看 HTTP 状态与响应体**（这是区分"没发出"和"结果未知"的唯一依据）：
 
    | curl 退出码 | 含义 | 怎么处理 |

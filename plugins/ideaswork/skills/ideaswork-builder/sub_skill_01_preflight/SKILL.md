@@ -26,7 +26,9 @@
 
    常见错误：`tabs` 写成 JSON 字符串；`options` 写成字符串数组；tab 缺 `key` 或 `label`；使用 `name` / `default` / `choices`
    等不存在的键；用选项的 `label` 而不是 `value` 去调用 `switch_context`。
-3. 本地动作只用 Host Bash、`curl` 和随包脚本（`python3`，3.10+）；**不要**寻找或安装 `ideaswork` 命令、npm 或 Go 程序。
+3. 本地动作只用宿主的 shell（Unix Bash / Windows PowerShell）、`curl`（Windows 用 `curl.exe`）和随包脚本
+   （Python 3.10+）；**不要**寻找或安装 `ideaswork` 命令、npm 或 Go 程序。Windows 写法见 Runner 的
+   `references/WINDOWS_NATIVE.md`。
    已有工作区可用于当前动作时不重复切 mode，不为纯本地构建建立 Context。builder 切换只用于确实要求该 mode 的远端动作；
    `context_ref` 必须来自当前用户可访问的列表，不自行构造。
 4. 读取 `knowledge/CONSTRAINTS.md`。API 可用范围由远端准入决定，Builder 不自动获得垂类/策略 API 权限。

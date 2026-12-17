@@ -585,12 +585,14 @@ def run_script(client: LeaseClient, workspace: str, script: str, args: list, pyt
     server = BridgeServer(client, root, secret, deadline)
     server.start()
     process = None
+    job = None
     timed_out = False
     try:
         flags = ["-I", "-X", "utf8"] if os.name == "nt" else ["-I"]
         command = [interpreter, *flags, "-c", CHILD_BRIDGE, script_path, json.dumps(args), json.dumps(paths)]
         popen_kwargs = {"start_new_session": True} if os.name != "nt" else {
             "creationflags": getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)}
+        job = _new_job()
         try:
             process = subprocess.Popen(command, cwd=root, env=scrubbed_environment(root, server.address, secret),
                                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -598,6 +600,9 @@ def run_script(client: LeaseClient, workspace: str, script: str, args: list, pyt
         except OSError:
             raise RuntimeFailure("python_launch_failed", "Python process could not be started",
                                  "inspect_python_runtime", exit_code=2)
+        if job is not None and not _assign_job(job, process.pid):
+            _close_job(job)
+            job = None
         out = _BoundedPipe(process.stdout, MAX_OUTPUT_CHARS * 4 + 4)
         err = _BoundedPipe(process.stderr, MAX_OUTPUT_CHARS * 4 + 4)
         out.start()
@@ -606,14 +611,16 @@ def run_script(client: LeaseClient, workspace: str, script: str, args: list, pyt
             process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             timed_out = True
-            _kill_group(process)
+            _kill_group(process, job)
             process.wait()
-        _kill_group(process)  # descendants that outlived the script
+        _kill_group(process, job)  # descendants that outlived the script
         out.join(timeout=2)
         err.join(timeout=2)
     finally:
         if process is not None and process.poll() is None:
-            _kill_group(process)
+            _kill_group(process, job)
+        if job is not None:
+            _close_job(job)
         server.close()
 
     exit_code = process.returncode if process.returncode is not None else 1
@@ -634,9 +641,108 @@ def run_script(client: LeaseClient, workspace: str, script: str, args: list, pyt
     return redact(result, client._lease)
 
 
-def _kill_group(process) -> None:
+if os.name == "nt":  # pragma: no cover - exercised on a real Windows host
+    import ctypes
+    from ctypes import wintypes
+
+    _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000
+    _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9
+    _PROCESS_SET_QUOTA = 0x0100
+    _PROCESS_TERMINATE = 0x0001
+
+    class _JobBasicLimitInformation(ctypes.Structure):
+        _fields_ = [
+            ("PerProcessUserTimeLimit", ctypes.c_int64),
+            ("PerJobUserTimeLimit", ctypes.c_int64),
+            ("LimitFlags", wintypes.DWORD),
+            ("MinimumWorkingSetSize", ctypes.c_size_t),
+            ("MaximumWorkingSetSize", ctypes.c_size_t),
+            ("ActiveProcessLimit", wintypes.DWORD),
+            ("Affinity", ctypes.c_size_t),
+            ("PriorityClass", wintypes.DWORD),
+            ("SchedulingClass", wintypes.DWORD),
+        ]
+
+    class _JobIoCounters(ctypes.Structure):
+        _fields_ = [
+            ("ReadOperationCount", ctypes.c_uint64),
+            ("WriteOperationCount", ctypes.c_uint64),
+            ("OtherOperationCount", ctypes.c_uint64),
+            ("ReadTransferCount", ctypes.c_uint64),
+            ("WriteTransferCount", ctypes.c_uint64),
+            ("OtherTransferCount", ctypes.c_uint64),
+        ]
+
+    class _JobExtendedLimitInformation(ctypes.Structure):
+        _fields_ = [
+            ("BasicLimitInformation", _JobBasicLimitInformation),
+            ("IoInfo", _JobIoCounters),
+            ("ProcessMemoryLimit", ctypes.c_size_t),
+            ("JobMemoryLimit", ctypes.c_size_t),
+            ("PeakProcessMemoryUsed", ctypes.c_size_t),
+            ("PeakJobMemoryUsed", ctypes.c_size_t),
+        ]
+
+    _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    _kernel32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+    _kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+    _kernel32.SetInformationJobObject.argtypes = [
+        wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    _kernel32.SetInformationJobObject.restype = wintypes.BOOL
+    _kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    _kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
+    _kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    _kernel32.OpenProcess.restype = wintypes.HANDLE
+    _kernel32.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
+    _kernel32.TerminateJobObject.restype = wintypes.BOOL
+    _kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    _kernel32.CloseHandle.restype = wintypes.BOOL
+
+
+def _new_job():
+    """Windows: create a kill-on-close Job Object that plays the role of the Unix process group."""
+    if os.name != "nt":
+        return None
+    handle = _kernel32.CreateJobObjectW(None, None)
+    if not handle:
+        return None
+    info = _JobExtendedLimitInformation()
+    info.BasicLimitInformation.LimitFlags = _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    if not _kernel32.SetInformationJobObject(handle, _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION,
+                                              ctypes.addressof(info), ctypes.sizeof(info)):
+        _kernel32.CloseHandle(handle)
+        return None
+    return handle
+
+
+def _assign_job(job, pid: int) -> bool:
+    if os.name != "nt" or not job:
+        return False
+    process = _kernel32.OpenProcess(_PROCESS_SET_QUOTA | _PROCESS_TERMINATE, False, pid)
+    if not process:
+        return False
+    try:
+        return bool(_kernel32.AssignProcessToJobObject(job, process))
+    finally:
+        _kernel32.CloseHandle(process)
+
+
+def _terminate_job(job) -> bool:
+    if os.name != "nt" or not job:
+        return False
+    return bool(_kernel32.TerminateJobObject(job, 1))
+
+
+def _close_job(job) -> None:
+    if os.name == "nt" and job:
+        _kernel32.CloseHandle(job)
+
+
+def _kill_group(process, job=None) -> None:
     try:
         if os.name == "nt":
+            if _terminate_job(job):
+                return
             process.kill()
         else:
             os.killpg(process.pid, signal.SIGKILL)

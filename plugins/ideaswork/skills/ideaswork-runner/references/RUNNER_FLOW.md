@@ -32,7 +32,7 @@ flowchart TD
     IR -- 否 --> IF["停止受影响阶段<br/>报告缺失技能和实际失败原因"]
     IR -- 是 --> J2
     H -- 是，包括合法空数组 --> J1["逐项 curl 下载（lease 走 stdin）<br/>校验 size/sha256，任一失败即整体放弃"]
-    J1 --> J2["python3 -m zipfile 解压<br/>主 Skill 与子技能都进同一<br/>workspace/.claude/skills/<名>/"]
+    J1 --> J2["Python zipfile 解压<br/>主 Skill 与子技能都进同一<br/>workspace/.claude/skills/<名>/"]
     J2 --> K["删除 api.json / __skill_meta.json<br/>api 清单由服务端 grant 绑定"]
 
     K --> L["读主 SKILL.md<br/>子技能只在对应阶段加载"]
@@ -52,9 +52,9 @@ flowchart TD
     Q -- 是 --> Z["Remote MCP 拒绝执行<br/>说明限制，不绕过审批"]
     M -- 已完成 --> Z0["汇报产物；仅阻断性问题才披露"]
 
-    M -- Python 脚本 --> PY["python3 scripts/bridge.py<br/>子进程经 socket 调平台 API"]
+    M -- Python 脚本 --> PY["python3 / PowerShell $python 运行 bridge.py<br/>子进程经 socket 调平台 API"]
     PY --> M
-    M -- Bash --> SH["Host Bash：在 Skill workspace 执行"]
+    M -- Bash --> SH["Host shell（Unix Bash / Windows PowerShell）：在 Skill workspace 执行"]
     SH --> M
 
     M -- 异步任务 --> W["blue_exec_api 反复查状态 API<br/>按 completion_config 判定，设次数上限"]
