@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "IdeasWork",
+    "description": "Connects DeepSeek Harness to IdeasWork through one OAuth-protected remote MCP server, with bundled Runner, Capability and Builder skills for using APIs, running published skills and building reusable skills. Local steps use the bundled Python scripts and curl; no CLI or local platform MCP server is installed."
+  }
+}

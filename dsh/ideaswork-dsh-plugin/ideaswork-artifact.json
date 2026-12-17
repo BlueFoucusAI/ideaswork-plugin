@@ -1,0 +1,41 @@
+{
+  "contract_version": 1,
+  "name": "ideaswork-dsh-plugin",
+  "version": "2026.1217.165059-dev",
+  "target": "dsh-plugin",
+  "artifact_kind": "dsh_plugin",
+  "runtime": {
+    "distribution": "none",
+    "implementation": "remote-mcp-curl-bridge",
+    "python_required_for": [
+      "python_skill_execution"
+    ],
+    "bridge": "skills/ideaswork-runner/scripts/bridge.py"
+  },
+  "components": {
+    "business_skill": null,
+    "runner_skill": "ideaswork-runner",
+    "capability_skill": "ideaswork-capability",
+    "builder_skill": "ideaswork-builder",
+    "adapter_skill": null,
+    "cli": null
+  },
+  "mode": "runner",
+  "entrypoint": "remote_mcp",
+  "async_delivery": {
+    "adapter": null,
+    "portable": "wait_result",
+    "minimum_harness_version": "0.3.0-rc.2"
+  },
+  "mcp_apps": {
+    "adapter": null,
+    "profile": "remote_mcp",
+    "form_persistence": "none"
+  },
+  "distribution": {
+    "channel": "dev",
+    "allowed_envs": [
+      "dev"
+    ]
+  }
+}

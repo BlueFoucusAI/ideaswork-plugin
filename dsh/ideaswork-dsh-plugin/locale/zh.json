@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "IdeasWork",
+    "description": "通过一个受 OAuth 保护的远程 MCP 服务把 DeepSeek Harness 接入 IdeasWork，内置 Runner、Capability、Builder 三个 Skill，用于调用平台能力、运行已发布 Skill 和构建可复用 Skill。本地步骤使用随包 Python 脚本与 curl，不安装 CLI 或本地平台 MCP 服务。"
+  }
+}
