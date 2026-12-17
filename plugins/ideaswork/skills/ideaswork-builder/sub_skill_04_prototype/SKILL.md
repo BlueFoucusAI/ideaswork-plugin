@@ -12,7 +12,8 @@
    不以历史成功替代当前权限检查或 query-first；纯本地提炼/校验不要求获得远端执行权限。
 3. 对最关键的 1～2 个**廉价、可逆且已获授权**的调用，用 Remote MCP `blue_exec_api(api_code, body)` 验证请求和返回。只在用户已授权的范围内执行；渲染、成片导出、批量生成、发布和删除需另行获得明确同意。Remote MCP 暂无 HITL 审批通道：`need_user_approval` API 被拒绝时停止并记录阻塞，不能改用聊天确认或其他路径绕过。
 4. 异步请求只返回任务标识时，先查轮询 API 文档并确认完成条件，然后用 `blue_exec_api` 反复查询该 API 验证：按 `completion_config`
-   逐字判定（`field` 是 `.` 分隔路径；`op` 默认 `eq`；`fail_if` 命中判失败；字段不存在视为未完成）；两次查询间用 Host Bash `sleep`，
+   逐字判定（`field` 是 `.` 分隔路径；`op` 默认 `eq`；`fail_if` 命中判失败；字段不存在视为未完成）；两次查询间用宿主的等待命令
+   （Unix `sleep`；Windows PowerShell `Start-Sleep -Seconds`），
    总次数设上限，到上限仍未终态就如实记录"待确认"，不是失败。这条路径走宿主 OAuth，不需要 lease。详见 Runner「3. 处理异步结果」。
 5. 薄脚本需要调用 `call_platform_api` 时，用 Runner 的 `scripts/bridge.py` 在草稿 workspace 中验证（`--workspace <草稿目录> --script tools/x.py`，
    lease 经 stdin）。它负责向子进程提供受限 bridge；不要直接运行 `python tools/x.py` 来验证平台调用（裸跑没有注入 `call_platform_api`）。

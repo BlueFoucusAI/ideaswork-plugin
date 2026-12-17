@@ -114,8 +114,9 @@ description: 通过 IdeasWork Remote MCP 查询、调用和组合平台业务能
    - **判定规则**按 `completion_config` 逐字执行：`field` 是 `.` 分隔的路径（不含 `[]`）；`op` 默认 `eq`，支持
      `eq / ne / in / not_in / contains / exists / gt / gte / lt / lte`；`all_of` / `any_of` 是规则数组；`fail_if` 命中即判**失败**，
      优先于成功判定；字段不存在视为"还没完成"，除非规则用了 `exists`；不能拿传输层的 `code` / `status` / `message` 当完成字段。
-   - **轮询**：同批互相独立的任务合并进**一次** `blue_exec_api(calls=[…])` 查询，已到终态的不再查；两次查询之间用 Host Bash
-     `sleep <秒>`（首次可先 `sleep 30`，之后约 15 秒）。一段等待窗口给总次数设上限（例如 20 次），到上限仍未终态就如实汇报
+   - **轮询**：同批互相独立的任务合并进**一次** `blue_exec_api(calls=[…])` 查询，已到终态的不再查；两次查询之间用宿主的等待命令
+     `<秒>`（Unix `sleep <秒>`；Windows PowerShell `Start-Sleep -Seconds <秒>`；首次可先 30 秒，之后约 15 秒）。
+     一段等待窗口给总次数设上限（例如 20 次），到上限仍未终态就如实汇报
      任务 ID 与"仍在生成"，由用户决定是否继续；**不重新提交创建请求**，创建过的任务只查询、不重建。
    - 无授权、无状态接口或到上限时，汇报任务 ID 和实际状态，不绕过服务端准入，不猜测参数或结果字段。
 6. 结果中的任务标识、产物地址、错误或后续动作必须如实汇报；不要将“请求已提交”表述为“已生成完成”。
@@ -162,7 +163,20 @@ description: 通过 IdeasWork Remote MCP 查询、调用和组合平台业务能
   ```
 
   `body` 是不含 `file` 的 JSON 对象（至多 64 KiB），`file` 恰好一个、非空、至多 500 MiB；两个字段都要有，不要再加别的字段。
-  上传前确认路径是普通文件（不是软链）。需要 `curl`（macOS / Linux / WSL）；原生 Windows 不在本制品支持范围，如实告知用户。
+  上传前确认路径是普通文件（不是软链）。需要 `curl`（macOS / Linux）或 PowerShell 的 `curl.exe`（Windows 原生，不需要 WSL）。
+  Windows PowerShell 5.1 的 `curl` 是别名，必须用 `curl.exe`；对内嵌引号的处理也不同，`body` JSON 写 UTF-8 无 BOM 文件，
+  再用 curl 的 `body=<文件` 读字段值：
+
+  ```powershell
+  $bodyFile = Join-Path (Get-Location) "material-body.json"
+  [IO.File]::WriteAllText($bodyFile, '{"<API 文档要求的其它参数>":"..."}', [System.Text.UTF8Encoding]::new($false))
+  $filePath = "<本机文件路径>"
+  "Authorization: Bearer $lease" | curl.exe -fsS -X POST -H '@-' --max-time 900 `
+    -F "body=<$bodyFile" -F "file=@$filePath" "<material_upload_endpoint>"
+  if ($LASTEXITCODE -ne 0) { throw "material upload failed (curl exit $LASTEXITCODE)" }
+  ```
+
+  Windows 详细约定见 Runner 的 `references/WINDOWS_NATIVE.md`；lease 仍只经 stdin。
 - lease 缺失/过期：通过当前 MCP 获取新的 lease；Context 改变先确认 Context。不因权限拒绝切换入口。
 - **超时或结果未知不自动重传**：Engine 的 MD5 复用不保证素材创建幂等，重传可能重复创建素材。先检查素材库再决定。
 - 上传返回 `material_id` 后，后续 API 里只传 `material_id`，不再补一次上传。
