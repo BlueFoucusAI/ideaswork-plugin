@@ -10,7 +10,7 @@
 
 ## 安装
 
-1. 解压 `ideaswork-dsh-plugin-2026.1217.165059-dev.zip`。
+1. 解压 `ideaswork-dsh-plugin-2026.1217.181736-dev.zip`。
 2. 在 DeepSeek Harness 打开 **Plugins** → **Add plugin**，选择解压出的 `ideaswork-dsh-plugin` 目录；
    或执行 `dsh plugin --profile <profile> add file:/绝对路径/ideaswork-dsh-plugin`。
 3. 启用 **IdeasWork**，在它的账户区点击 **Connect IdeasWork**，在运行 DSH 的这台电脑的浏览器中完成授权。

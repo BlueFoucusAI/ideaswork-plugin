@@ -1,6 +1,6 @@
 {
   "name": "ideaswork-dsh-plugin",
-  "version": "2026.1217.165059-dev",
+  "version": "2026.1217.181736-dev",
   "description": "DeepSeek Harness plugin bundle with one OAuth-protected Remote MCP tool source; bundled Runner, Capability and Builder skills, no native Runtime Core, npm package or CLI",
   "type": "module",
   "main": "index.js",

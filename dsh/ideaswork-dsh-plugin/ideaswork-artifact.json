@@ -1,7 +1,7 @@
 {
   "contract_version": 1,
   "name": "ideaswork-dsh-plugin",
-  "version": "2026.1217.165059-dev",
+  "version": "2026.1217.181736-dev",
   "target": "dsh-plugin",
   "artifact_kind": "dsh_plugin",
   "runtime": {
