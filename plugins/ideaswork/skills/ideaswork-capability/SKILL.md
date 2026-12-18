@@ -1,6 +1,6 @@
 ---
 name: ideaswork-capability
-description: 通过 IdeasWork Remote MCP 查询、调用和组合平台业务能力，完成生成、处理、查询等实际任务。用户尚未要求构建 Skill 时，即使连续使用多个 API 也保持此工作流；明确要把已有成果沉淀为 Skill 时交给 ideaswork-builder，查找或运行已发布 Skill 时交给 ideaswork-runner。
+description: 通过 IdeasWork Remote MCP 查询、调用和组合平台业务能力，完成生成、处理、查询等实际任务，也包括在创作画布上查看、新建、编辑节点、连线、生成和快照。用户尚未要求构建 Skill 时，即使连续使用多个 API 也保持此工作流；明确要把已有成果沉淀为 Skill 时交给 ideaswork-builder，查找或运行已发布 Skill 时交给 ideaswork-runner。
 ---
 
 # IdeasWork Capability
@@ -120,6 +120,16 @@ description: 通过 IdeasWork Remote MCP 查询、调用和组合平台业务能
      任务 ID 与"仍在生成"，由用户决定是否继续；**不重新提交创建请求**，创建过的任务只查询、不重建。
    - 无授权、无状态接口或到上限时，汇报任务 ID 和实际状态，不绕过服务端准入，不猜测参数或结果字段。
 6. 结果中的任务标识、产物地址、错误或后续动作必须如实汇报；不要将“请求已提交”表述为“已生成完成”。
+
+## 画布：先让用户看到，再操作
+
+用户要查看或操作画布（“画布 / canvas / 画布节点、连线、快照 / 在画布上生成或修改”）时，
+先用 `blue_list_apis` 找到 `canvas_*` API 并查文档，再读 [references/CANVAS.md](references/CANVAS.md)。
+找到或创建画布（拿到真实的 `canvas_flow_id` 和 `project_id`）后，**先把画布打开给用户看**：
+宿主有右侧面板、内置浏览器或浏览器标签能力就用来打开
+`<站点根地址>/canvas?id=<canvas_flow_id>&projectId=<project_id>`；没有就给出可点击的 Markdown 链接。
+打开后继续用 `canvas_edit` / `canvas_node_execute` 等 API 操作，让用户边看边用。
+不要只返回画布 ID，也不要在没有实际打开时声称“已弹出/已打开”。
 
 ## MCP Apps：需求与素材
 
